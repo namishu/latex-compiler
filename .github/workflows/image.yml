@@ -1,0 +1,53 @@
+name: Compiler
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: docker build -t compiler:test .
+      - run: TEST_IMAGE=compiler:test python3 -m unittest discover -s tests -v
+      - if: startsWith(github.ref, 'refs/tags/')
+        run: docker save compiler:test | gzip > compiler.tar.gz
+      - if: startsWith(github.ref, 'refs/tags/')
+        uses: actions/upload-artifact@v4
+        with:
+          name: tested-image
+          path: compiler.tar.gz
+          retention-days: 1
+          compression-level: 0
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+      contents: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: tested-image
+      - run: docker load -i compiler.tar.gz
+      - name: Publish tested image
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for tag in "${GITHUB_REF_NAME#v}" "$GITHUB_SHA" latest; do
+            target="ghcr.io/${REPOSITORY,,}:$tag"
+            docker tag compiler:test "$target"
+            docker push "$target"
+          done
