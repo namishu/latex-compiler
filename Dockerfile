@@ -2,7 +2,7 @@ FROM debian:forky-slim
 LABEL org.opencontainers.image.source="https://github.com/namishu/latex-compiler"
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
       python3 fontconfig latexmk texlive-xetex texlive-lang-chinese texlive-latex-extra \
-      texlive-fonts-recommended tex-gyre texlive-pictures fonts-lmodern \
+      texlive-fonts-recommended tex-gyre fonts-texgyre texlive-pictures fonts-lmodern \
     && xelatex --version | grep 'TeX Live 2026' \
     && kpsewhich FandolHei-Regular.otf \
     && kpsewhich texgyreheros-regular.otf \
