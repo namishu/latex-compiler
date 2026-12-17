@@ -37,10 +37,10 @@ class CompilerTests(unittest.TestCase):
 
     def test_document(self):
         (self.path / "latexmkrc").write_text('die "unexpected rc";')
-        (self.path / "body.tex").write_text(r"中文 $x^2$ \tikz\draw (0,0)--(1,1);")
+        (self.path / "body.tex").write_text(r"\CJKunderline{中文} $x^2$ \tikz\draw (0,0)--(1,1);")
         (self.path / "main.tex").write_text(r"""
 \documentclass{article}
-\usepackage{xeCJK,tikz}
+\usepackage{xeCJK,xeCJKfntef,tikz}
 \setCJKmainfont{FandolHei-Regular.otf}
 \begin{document}
 \ifnum\shellescape=0\else\errmessage{shell escape enabled}\fi
